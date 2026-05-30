@@ -170,6 +170,24 @@ Função curtirPost(botao):
 Formulário com id="formulario-post" e onsubmit="adicionarPost(event)"
 Textarea com oninput="atualizarContador(this)"
 
+Campo de imagem via UPLOAD (não URL):
+  <input type="file" id="input-imagem" accept="image/*" onchange="selecionarImagem(event)" class="hidden">
+  <label for="input-imagem"> estilizado com border-dashed como botão de upload
+  Prévia: <img id="previa-imagem" class="hidden w-full h-40 object-cover rounded-lg mt-2">
+  Botão remover: aparece junto com a prévia, onclick="removerImagem()"
+
+Função selecionarImagem(evento):
+  - arquivo = evento.target.files[0]; if (!arquivo) return
+  - if (window._urlAtual) URL.revokeObjectURL(window._urlAtual)
+  - window._urlAtual = URL.createObjectURL(arquivo)
+  - document.getElementById('previa-imagem').src = window._urlAtual
+  - document.getElementById('previa-imagem').classList.remove('hidden')
+  - mostra botão de remover
+
+Função removerImagem():
+  - URL.revokeObjectURL(window._urlAtual); window._urlAtual = null
+  - limpa o input e esconde a prévia
+
 Função atualizarContador(textarea):
   - Atualiza texto "X / 280" em tempo real
   - Muda cor: ≤ 20 restantes → text-red-500 font-semibold
