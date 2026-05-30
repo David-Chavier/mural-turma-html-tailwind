@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <!--
+    ═══════════════════════════════════════════════════════════════════
+    AULA 01 — EXTRA (Desafios opcionais)
+    ───────────────────────────────────────────────────────────────────
+    O que tem de novo aqui em relação ao index.html principal:
+
+    ① Modo escuro com botão de alternância
+       → Tailwind darkMode: 'class'
+       → document.documentElement.classList.toggle('dark')
+       → localStorage guarda a preferência entre recarregamentos
+
+    ② Contador de curtidas que muda de cor quando > 10
+       → Posts hardcoded com > 10 curtidas já têm a classe de destaque
+       → Botão curtir atualiza via JS e troca a classe quando passa de 10
+
+    ③ Formulário funcional que adiciona posts reais na lista
+       → Vanilla JS puro (sem React) — antecipação do que vem na aula 02
+       → insertAdjacentHTML injeta o card novo no topo da lista
+    ═══════════════════════════════════════════════════════════════════
+  -->
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mural da Turma · Extra</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+      tailwind.config = {
+        // darkMode: 'class' → o modo escuro é ativado quando o elemento <html>
+        // tiver a classe "dark". A alternativa seria 'media' (respeita o SO),
+        // mas 'class' dá ao usuário o controle manual via botão.
+        darkMode: 'class',
+
+        theme: {
+          extend: {
+            colors: {
+              primaria: '#6366f1',
+              secundaria: '#e0e7ff',
+            },
+          },
+        },
+      }
+    </script>
+  </head>
+
+  <!--
+    Classes dark: no body:
+    Em modo claro  → bg-gray-100  (cinza claro)
+    Em modo escuro → dark:bg-gray-950 (quase preto)
+    A transição de 300ms suaviza a troca de tema
+  -->
+  <body class="bg-gray-100 dark:bg-gray-950 min-h-screen font-sans transition-colors duration-300">
+
+    <!-- =====================================================
+         CABEÇALHO
+    ====================================================== -->
+    <header class="bg-white dark:bg-gray-900 sticky top-0 z-10 shadow-md transition-colors duration-300">
+      <div class="max-w-2xl mx-auto px-4 py-4 flex items-center justify-between">
+
+        <div>
+          <h1 class="text-2xl font-bold text-indigo-600 dark:text-indigo-400">
+            📋 Mural da Turma
+          </h1>
+          <p class="text-sm text-gray-500 dark:text-gray-400">Desafio extra — aula 01</p>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <!-- Contador de posts — atualizado via JS quando um post é adicionado -->
+          <span
+            id="contador-posts"
+            class="bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300
+                   text-sm font-semibold px-3 py-1 rounded-full transition-colors duration-300"
+          >
+            3 posts
+          </span>
+
+          <!--
+            ① BOTÃO DE MODO ESCURO
+            ───────────────────────
+            onclick chama alternarTema() definida no bloco <script> lá embaixo.
+            O ícone muda entre 🌙 e ☀️ conforme o tema ativo.
+            O aria-label muda via JS para manter a acessibilidade.
+          -->
+          <button
+            id="btn-tema"
+            onclick="alternarTema()"
+            aria-label="Alternar modo escuro"
+            class="w-10 h-10 rounded-full flex items-center justify-center text-xl
+                   bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600
+                   transition-colors duration-200 cursor-pointer"
+          >
+            <!-- O id permite que o JS troque o ícone -->
+            <span id="icone-tema">🌙</span>
+          </button>
+        </div>
+
+      </div>
+    </header>
+
+    <!-- =====================================================
+         CONTEÚDO PRINCIPAL
+    ====================================================== -->
+    <main class="max-w-2xl mx-auto px-4 py-8 space-y-6">
+
+      <!-- ===================================================
+           ③ FORMULÁRIO FUNCIONAL
+           Diferente do index.html principal, aqui o formulário
+           realmente adiciona posts na lista via JavaScript.
+      ==================================================== -->
+      <section class="bg-white dark:bg-gray-900 rounded-2xl shadow p-6 transition-colors duration-300">
+        <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-4">
+          Novo post
+        </h2>
+
+        <!--
+          id="formulario-post" → referenciado no JS para resetar após envio
+          onsubmit="adicionarPost(event)" → chama a função e passa o evento
+          (event é necessário para chamar event.preventDefault())
+        -->
+        <form id="formulario-post" onsubmit="adicionarPost(event)" class="space-y-4">
+
+          <!-- Campo: Autor -->
+          <div>
+            <label
+              for="autor"
+              class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+            >
+              Seu nome
+            </label>
+            <input
+              type="text"
+              id="autor"
+              placeholder="Ex: Ana Silva"
+              maxlength="50"
+              required
+              class="w-full border border-gray-300 dark:border-gray-600
+                     bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100
+                     rounded-lg px-4 py-2 text-sm
+                     focus:outline-none focus:ring-2 focus:ring-indigo-400
+                     placeholder:text-gray-400 dark:placeholder:text-gray-500
+                     transition-colors duration-300"
+            />
+          </div>
+
+          <!-- Campo: Conteúdo -->
+          <div>
+            <label
+              for="conteudo"
+              class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+            >
+              O que você quer compartilhar?
+            </label>
+            <textarea
+              id="conteudo"
+              placeholder="Escreva aqui... (máx. 280 caracteres)"
+              maxlength="280"
+              rows="3"
+              required
+              oninput="atualizarContador(this)"
+              class="w-full border border-gray-300 dark:border-gray-600
+                     bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100
+                     rounded-lg px-4 py-2 text-sm
+                     focus:outline-none focus:ring-2 focus:ring-indigo-400
+                     placeholder:text-gray-400 dark:placeholder:text-gray-500
+                     resize-none transition-colors duration-300"
+            ></textarea>
+            <!--
+              Contador de caracteres — atualizado pelo oninput no textarea acima.
+              id="contador-chars" para o JS encontrar e atualizar.
+            -->
+            <p
+              id="contador-chars"
+              class="text-xs text-gray-400 dark:text-gray-500 text-right mt-1 transition-colors"
+            >
+              0 / 280
+            </p>
+          </div>
+
+          <!-- Campo: URL de imagem (opcional) -->
+          <div>
+            <label
+              for="imagem_url"
+              class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+            >
+              URL de imagem
+              <span class="text-gray-400 font-normal">(opcional)</span>
+            </label>
+            <input
+              type="url"
+              id="imagem_url"
+              placeholder="https://exemplo.com/foto.jpg"
+              class="w-full border border-gray-300 dark:border-gray-600
+                     bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100
+                     rounded-lg px-4 py-2 text-sm
+                     focus:outline-none focus:ring-2 focus:ring-indigo-400
+                     placeholder:text-gray-400 dark:placeholder:text-gray-500
+                     transition-colors duration-300"
+            />
+          </div>
+
+          <button
+            type="submit"
+            class="w-full bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800
+                   text-white font-semibold py-2 px-4 rounded-lg
+                   transition-colors duration-150 cursor-pointer"
+          >
+            Publicar
+          </button>
+
+        </form>
+      </section>
+
+      <!-- ===================================================
+           LISTA DE POSTS
+      ==================================================== -->
+      <section>
+        <h2 class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-4">
+          Posts recentes
+        </h2>
+
+        <!--
+          id="lista-posts" → o JS usa este id para inserir novos posts no topo
+          com insertAdjacentHTML('afterbegin', htmlDoNovoPost)
+        -->
+        <div id="lista-posts" class="space-y-4">
+
+          <!-- ───────────────────────────────────────────────
+               POST 1 — com imagem, 12 curtidas (> 10)
+               ② O contador já começa com a classe de destaque
+               porque 12 > 10 — sem nenhuma lógica JS envolvida,
+               é só a classe CSS correta no lugar certo.
+          ─────────────────────────────────────────────────── -->
+          <article class="bg-white dark:bg-gray-900 rounded-2xl shadow overflow-hidden transition-colors duration-300">
+            <img
+              src="../imagens/notebook-codigo.jpg"
+              alt="Foto de um notebook com código"
+              class="w-full h-48 object-cover"
+            />
+            <div class="p-5">
+              <div class="flex items-center gap-3 mb-3">
+                <div class="w-9 h-9 rounded-full bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300
+                            flex items-center justify-center font-bold text-sm flex-shrink-0">
+                  C
+                </div>
+                <div>
+                  <p class="text-sm font-semibold text-gray-800 dark:text-gray-100">Carlos Mendes</p>
+                  <p class="text-xs text-gray-400 dark:text-gray-500">16 mai. às 08:42</p>
+                </div>
+              </div>
+              <p class="text-gray-700 dark:text-gray-300 text-sm leading-relaxed mb-4">
+                Terminei meu primeiro projeto fullstack! Foram 4 aulas mas valeu cada minuto.
+                Agora tá no ar de verdade — minha família conseguiu acessar pelo celular 🎉
+              </p>
+              <div class="flex items-center gap-3 pt-3 border-t border-gray-100 dark:border-gray-700">
+                <button
+                  onclick="curtirPost(this)"
+                  class="flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400
+                         hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
+                  aria-label="Curtir post"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none"
+                       viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                          d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682
+                             a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318
+                             a4.5 4.5 0 00-6.364 0z" />
+                  </svg>
+                  <!--
+                    ② data-curtidas guarda o valor numérico puro.
+                    Este post começa com 12 (> 10), então já tem as classes
+                    de destaque aplicadas diretamente no HTML.
+                    O JS lê data-curtidas para incrementar corretamente.
+                  -->
+                  <span
+                    class="contador-curtidas text-indigo-600 dark:text-indigo-400 font-bold"
+                    data-curtidas="12"
+                  >
+                    12 curtidas
+                  </span>
+                </button>
+                <span class="flex-1"></span>
+                <button
+                  class="flex items-center gap-1.5 text-sm text-gray-400 dark:text-gray-500
+                         hover:text-red-500 transition-colors cursor-pointer"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none"
+                       viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0
+                             01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0
+                             00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                  Deletar
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <!-- ───────────────────────────────────────────────
+               POST 2 — sem imagem, 7 curtidas (≤ 10)
+               Contador com classe normal (cinza) — abaixo do limite
+          ─────────────────────────────────────────────────── -->
+          <article class="bg-white dark:bg-gray-900 rounded-2xl shadow p-5 transition-colors duration-300">
+            <div class="flex items-center gap-3 mb-3">
+              <div class="w-9 h-9 rounded-full bg-emerald-100 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300
+                          flex items-center justify-center font-bold text-sm flex-shrink-0">
+                A
+              </div>
+              <div>
+                <p class="text-sm font-semibold text-gray-800 dark:text-gray-100">Ana Beatriz</p>
+                <p class="text-xs text-gray-400 dark:text-gray-500">16 mai. às 09:15</p>
+              </div>
+            </div>
+            <p class="text-gray-700 dark:text-gray-300 text-sm leading-relaxed mb-4">
+              Gente, Tailwind CSS é incrível! Nunca pensei que ia conseguir deixar uma
+              página tão bonita sem escrever CSS do zero. Recomendo muito pra quem tá começando.
+            </p>
+            <div class="flex items-center gap-3 pt-3 border-t border-gray-100 dark:border-gray-700">
+              <button
+                onclick="curtirPost(this)"
+                class="flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400
+                       hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
+                aria-label="Curtir post"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none"
+                     viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682
+                           a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318
+                           a4.5 4.5 0 00-6.364 0z" />
+                </svg>
+                <!-- 7 curtidas → classe cinza padrão -->
+                <span
+                  class="contador-curtidas text-gray-500 dark:text-gray-400"
+                  data-curtidas="7"
+                >
+                  7 curtidas
+                </span>
+              </button>
+              <span class="flex-1"></span>
+              <button
+                class="flex items-center gap-1.5 text-sm text-gray-400 dark:text-gray-500
+                       hover:text-red-500 transition-colors cursor-pointer"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none"
+                     viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0
+                           01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0
+                           00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+                Deletar
+              </button>
+            </div>
+          </article>
+
+          <!-- ───────────────────────────────────────────────
+               POST 3 — com imagem, 3 curtidas (≤ 10)
+          ─────────────────────────────────────────────────── -->
+          <article class="bg-white dark:bg-gray-900 rounded-2xl shadow overflow-hidden transition-colors duration-300">
+            <img
+              src="../imagens/trabalho-equipe.jpg"
+              alt="Pessoas trabalhando em equipe"
+              class="w-full h-48 object-cover"
+            />
+            <div class="p-5">
+              <div class="flex items-center gap-3 mb-3">
+                <div class="w-9 h-9 rounded-full bg-amber-100 dark:bg-amber-900 text-amber-700 dark:text-amber-300
+                            flex items-center justify-center font-bold text-sm flex-shrink-0">
+                  R
+                </div>
+                <div>
+                  <p class="text-sm font-semibold text-gray-800 dark:text-gray-100">Rafael Torres</p>
+                  <p class="text-xs text-gray-400 dark:text-gray-500">16 mai. às 10:03</p>
+                </div>
+              </div>
+              <p class="text-gray-700 dark:text-gray-300 text-sm leading-relaxed mb-4">
+                Olha o que aprendi hoje: a diferença entre front-end e back-end.
+                Front é o que o usuário vê, back é o que acontece nos bastidores.
+                Nosso mural vai ter os dois rodando juntos até o final do curso!
+              </p>
+              <div class="flex items-center gap-3 pt-3 border-t border-gray-100 dark:border-gray-700">
+                <button
+                  onclick="curtirPost(this)"
+                  class="flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400
+                         hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
+                  aria-label="Curtir post"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none"
+                       viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                          d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682
+                             a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318
+                             a4.5 4.5 0 00-6.364 0z" />
+                  </svg>
+                  <span
+                    class="contador-curtidas text-gray-500 dark:text-gray-400"
+                    data-curtidas="3"
+                  >
+                    3 curtidas
+                  </span>
+                </button>
+                <span class="flex-1"></span>
+                <button
+                  class="flex items-center gap-1.5 text-sm text-gray-400 dark:text-gray-500
+                         hover:text-red-500 transition-colors cursor-pointer"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none"
+                       viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0
+                             01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0
+                             00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                  Deletar
+                </button>
+              </div>
+            </div>
+          </article>
+
+        </div><!-- /lista-posts -->
+      </section>
+    </main>
+
+    <footer class="text-center text-xs text-gray-400 dark:text-gray-600 py-8 transition-colors duration-300">
+      Feito com 💜 no curso Do Zero ao Deploy · Aula 01 Extra
+    </footer>
+
+
+    <!-- =====================================================
+         JAVASCRIPT
+         Colocado antes de </body> para garantir que o HTML
+         já foi carregado quando o script rodar.
+    ====================================================== -->
+    <script>
+      // ═══════════════════════════════════════════════════
+      // ① MODO ESCURO
+      // ═══════════════════════════════════════════════════
+
+      /**
+       * alternarTema()
+       * Chamada pelo onclick do botão no cabeçalho.
+       * Adiciona ou remove a classe 'dark' no <html>.
+       * O Tailwind detecta essa classe e aplica os estilos dark: definidos no HTML.
+       */
+      function alternarTema() {
+        const html  = document.documentElement  // o elemento <html>
+        const icone = document.getElementById('icone-tema')
+        const btn   = document.getElementById('btn-tema')
+
+        html.classList.toggle('dark')
+
+        const modoEscuroAtivo = html.classList.contains('dark')
+
+        // Atualiza o ícone e o aria-label conforme o tema atual
+        if (modoEscuroAtivo) {
+          icone.textContent    = '☀️'
+          btn.setAttribute('aria-label', 'Alternar para modo claro')
+          localStorage.setItem('tema', 'escuro')  // persiste a escolha
+        } else {
+          icone.textContent    = '🌙'
+          btn.setAttribute('aria-label', 'Alternar para modo escuro')
+          localStorage.setItem('tema', 'claro')
+        }
+      }
+
+      /**
+       * aplicarTemaSalvo()
+       * Lida com o tema que o usuário escolheu na última visita.
+       * localStorage é um armazenamento do browser — persiste ao fechar a aba.
+       * Rodamos imediatamente, antes do resto do JS, para evitar "flash" de tema errado.
+       */
+      function aplicarTemaSalvo() {
+        const temaSalvo = localStorage.getItem('tema')
+        if (temaSalvo === 'escuro') {
+          document.documentElement.classList.add('dark')
+          document.getElementById('icone-tema').textContent = '☀️'
+        }
+      }
+
+      // Aplica o tema salvo assim que o script carrega
+      aplicarTemaSalvo()
+
+
+      // ═══════════════════════════════════════════════════
+      // ② CONTADOR DE CURTIDAS COM MUDANÇA DE COR
+      // ═══════════════════════════════════════════════════
+
+      /**
+       * curtirPost(botao)
+       * Chamada pelo onclick="curtirPost(this)" em cada botão de curtir.
+       * "this" passa o próprio botão como argumento.
+       *
+       * Lógica:
+       * 1. Encontra o <span class="contador-curtidas"> dentro do botão
+       * 2. Lê data-curtidas, incrementa, salva de volta
+       * 3. Atualiza o texto
+       * 4. Se ultrapassou 10, troca as classes de cor
+       */
+      function curtirPost(botao) {
+        const contador = botao.querySelector('.contador-curtidas')
+
+        // parseInt converte a string '7' para o número 7
+        let curtidas = parseInt(contador.dataset.curtidas) + 1
+
+        // Salva o novo valor no data-curtidas para a próxima vez
+        contador.dataset.curtidas = curtidas
+
+        // Atualiza o texto com plural correto
+        contador.textContent = curtidas + (curtidas === 1 ? ' curtida' : ' curtidas')
+
+        // ② Muda a cor quando passa de 10
+        // Primeiro remove as possíveis classes de cor anteriores,
+        // depois adiciona a classe certa pra o valor atual.
+        if (curtidas > 10) {
+          // Destaque: indigo + negrito
+          contador.classList.remove('text-gray-500', 'dark:text-gray-400')
+          contador.classList.add('text-indigo-600', 'dark:text-indigo-400', 'font-bold')
+        } else {
+          // Normal: cinza
+          contador.classList.remove('text-indigo-600', 'dark:text-indigo-400', 'font-bold')
+          contador.classList.add('text-gray-500', 'dark:text-gray-400')
+        }
+      }
+
+
+      // ═══════════════════════════════════════════════════
+      // ③ ADICIONAR NOVO POST
+      // ═══════════════════════════════════════════════════
+
+      /**
+       * atualizarContador(textarea)
+       * Chamada pelo oninput do textarea de conteúdo.
+       * Atualiza o texto "X / 280" em tempo real e muda a cor ao se aproximar do limite.
+       */
+      function atualizarContador(textarea) {
+        const restantes = 280 - textarea.value.length
+        const el = document.getElementById('contador-chars')
+        el.textContent = (280 - restantes) + ' / 280'
+
+        // Muda a cor conforme o espaço disponível diminui
+        el.className = 'text-xs text-right mt-1 transition-colors ' + (
+          restantes <= 20 ? 'text-red-500 font-semibold' :
+          restantes <= 60 ? 'text-amber-500'             :
+                            'text-gray-400 dark:text-gray-500'
+        )
+      }
+
+      /**
+       * gerarCorAvatar(nomeAutor)
+       * Retorna classes Tailwind para o avatar baseado na inicial do nome.
+       * A mesma lógica será usada no React na aula 02.
+       */
+      function gerarCorAvatar(nomeAutor) {
+        const cores = [
+          'bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300',
+          'bg-emerald-100 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300',
+          'bg-amber-100 dark:bg-amber-900 text-amber-700 dark:text-amber-300',
+          'bg-rose-100 dark:bg-rose-900 text-rose-700 dark:text-rose-300',
+          'bg-sky-100 dark:bg-sky-900 text-sky-700 dark:text-sky-300',
+          'bg-purple-100 dark:bg-purple-900 text-purple-700 dark:text-purple-300',
+        ]
+        return cores[nomeAutor.charCodeAt(0) % cores.length]
+      }
+
+      /**
+       * formatarDataAgora()
+       * Retorna a data e hora atual em formato legível.
+       * Ex: "16 mai. às 10:45"
+       */
+      function formatarDataAgora() {
+        return new Date().toLocaleString('pt-BR', {
+          day:    '2-digit',
+          month:  'short',
+          hour:   '2-digit',
+          minute: '2-digit',
+        }).replace(' de ', ' ')
+      }
+
+      /**
+       * adicionarPost(evento)
+       * Chamada pelo onsubmit do formulário.
+       *
+       * Fluxo:
+       * 1. Previne o recarregamento da página (evento.preventDefault)
+       * 2. Lê os valores dos campos
+       * 3. Constrói o HTML do novo card (template string)
+       * 4. Injeta no topo da lista com insertAdjacentHTML
+       * 5. Atualiza o contador de posts no cabeçalho
+       * 6. Limpa e reseta o formulário
+       */
+      function adicionarPost(evento) {
+        // Impede o comportamento padrão do form (recarregar a página)
+        evento.preventDefault()
+
+        // Lê e limpa os valores
+        const autor     = document.getElementById('autor').value.trim()
+        const conteudo  = document.getElementById('conteudo').value.trim()
+        const imagemUrl = document.getElementById('imagem_url').value.trim()
+
+        // Dupla checagem — o "required" do HTML já previne maioria dos casos
+        if (!autor || !conteudo) return
+
+        const inicial    = autor.charAt(0).toUpperCase()
+        const corAvatar  = gerarCorAvatar(autor)
+        const data       = formatarDataAgora()
+
+        // Bloco da imagem: só aparece se o usuário preencheu o campo
+        // onerror="this.remove()" remove a tag se a URL da imagem for inválida
+        const imagemHtml = imagemUrl
+          ? `<img src="${imagemUrl}" alt="Imagem do post de ${autor}"
+                  class="w-full h-48 object-cover"
+                  onerror="this.remove()">`
+          : ''
+
+        // Template string com o HTML completo do novo card
+        // Novas posts começam com 0 curtidas → classe cinza (≤ 10)
+        const htmlDoCard = `
+          <article class="bg-white dark:bg-gray-900 rounded-2xl shadow overflow-hidden
+                          transition-colors duration-300 animate-pulse-once">
+            ${imagemHtml}
+            <div class="p-5">
+              <div class="flex items-center gap-3 mb-3">
+                <div class="w-9 h-9 rounded-full flex items-center justify-center
+                            font-bold text-sm flex-shrink-0 ${corAvatar}">
+                  ${inicial}
+                </div>
+                <div>
+                  <p class="text-sm font-semibold text-gray-800 dark:text-gray-100">${autor}</p>
+                  <p class="text-xs text-gray-400 dark:text-gray-500">${data}</p>
+                </div>
+              </div>
+              <p class="text-gray-700 dark:text-gray-300 text-sm leading-relaxed mb-4">${conteudo}</p>
+              <div class="flex items-center gap-3 pt-3 border-t border-gray-100 dark:border-gray-700">
+                <button
+                  onclick="curtirPost(this)"
+                  class="flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400
+                         hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
+                  aria-label="Curtir post"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none"
+                       viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                          d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682
+                             a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318
+                             a4.5 4.5 0 00-6.364 0z" />
+                  </svg>
+                  <span class="contador-curtidas text-gray-500 dark:text-gray-400" data-curtidas="0">
+                    0 curtidas
+                  </span>
+                </button>
+                <span class="flex-1"></span>
+                <button
+                  onclick="deletarPost(this)"
+                  class="flex items-center gap-1.5 text-sm text-gray-400 dark:text-gray-500
+                         hover:text-red-500 transition-colors cursor-pointer"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none"
+                       viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0
+                             01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0
+                             00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                  Deletar
+                </button>
+              </div>
+            </div>
+          </article>
+        `
+
+        // Insere o novo card no INÍCIO da lista (afterbegin = primeiro filho)
+        document.getElementById('lista-posts').insertAdjacentHTML('afterbegin', htmlDoCard)
+
+        // Atualiza o contador de posts no cabeçalho
+        atualizarContadorPosts()
+
+        // Reseta o formulário (limpa todos os campos de uma vez)
+        document.getElementById('formulario-post').reset()
+        document.getElementById('contador-chars').textContent = '0 / 280'
+        document.getElementById('contador-chars').className =
+          'text-xs text-gray-400 dark:text-gray-500 text-right mt-1 transition-colors'
+
+        // Rola a página para mostrar o novo post (comportamento suave)
+        document.getElementById('lista-posts').firstElementChild.scrollIntoView({
+          behavior: 'smooth',
+          block: 'nearest',
+        })
+      }
+
+      /**
+       * deletarPost(botao)
+       * Chamada pelo onclick do botão deletar em NOVOS posts (os hardcoded
+       * não têm onclick porque são apenas visuais no arquivo principal).
+       * closest('article') sobe na árvore DOM até encontrar o <article> pai.
+       */
+      function deletarPost(botao) {
+        const card = botao.closest('article')
+        card.remove()
+        atualizarContadorPosts()
+      }
+
+      /**
+       * atualizarContadorPosts()
+       * Conta os <article> dentro de #lista-posts e atualiza o badge no cabeçalho.
+       */
+      function atualizarContadorPosts() {
+        const total = document.getElementById('lista-posts').querySelectorAll('article').length
+        document.getElementById('contador-posts').textContent =
+          total + (total === 1 ? ' post' : ' posts')
+      }
+    </script>
+
+  </body>
+</html>
